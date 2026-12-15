@@ -17,10 +17,13 @@
   "autoload": {
     "psr-4": {
       "Tualo\\Office\\MailInbox\\": "src/"
-    }
+    },
+    "files": [
+      "src/functions.php"
+    ]
   },
   "scripts": {
     "test": "@php tests/imap-inbox.php"
   },
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

@@ -1,0 +1,3 @@
+# Crontab des vorgesehenen Dienstkontos (crontab -e).
+# Die curl-Konfiguration enthaelt URL und Authorization-Header und hat Modus 0600.
+*/5 * * * * curl --disable --config /etc/tualo/mail-inbox-sync.curl --request POST --silent --show-error --fail --max-time 270

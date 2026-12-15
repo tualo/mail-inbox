@@ -44,6 +44,21 @@ try {
 
 Der Adapter verwendet ausschließlich `INBOX`. Aufgelistet werden Header und Flags; Texte und Anhänge werden beim Detailabruf zusammen geladen und im Speicher gehalten.
 
+## Posteingang regelmäßig synchronisieren
+
+1. Im Tualo-Deployment das Schema für den Mandanten installieren: `./tm install-sql-mail-inbox --client MANDANT`.
+2. Der Anwendung ein Dienstkonto mit Zugriff auf den Mandanten und dem Scope `mail-inbox-sync` zuweisen. Die Route `POST /mail-inbox/sync` verwendet wie bisher Host und Zugangsdaten aus `mail_config` (`id = 'default'`, Spalten `smtp_host`, `smtp_user`, `smtp_pass`) für IMAP über Port 993 mit Zertifikatsprüfung.
+3. Für das Cron-Dienstkonto eine nur für dieses Konto lesbare curl-Konfiguration (Modus `0600`) unter `/etc/tualo/mail-inbox-sync.curl` anlegen:
+
+   ```text
+   url = "https://tualo.example/mail-inbox/sync"
+   header = "Authorization: Bearer TOKEN"
+   ```
+
+4. Die [Cron-Vorlage](deploy/mail-inbox.cron.example) in die Crontab dieses Kontos übernehmen. Sie ruft den Sync alle fünf Minuten auf. Der POST liefert `success` und `processed` (Anzahl verarbeiteter Nachrichten, einschließlich vorhandener Einträge).
+
+Der Sync speichert nur Metadaten in `mail_inbox`, keine Nachrichtentexte oder Anhänge. Wiederholte Läufe aktualisieren vorhandene Zeilen desselben Postfachs anhand der Nachrichten-ID. Bereits gespeicherte Zeilen werden nicht gelöscht, wenn eine Nachricht nicht mehr im Posteingang liegt. `received_at` wird in UTC gespeichert. Die Spalte `from_address` ist für Abfragen wie `WHERE from_address = ...` indexiert.
+
 ## Entwicklung
 
 `composer install` und danach `composer test` im Paketverzeichnis ausführen. Der Test benötigt PHP-CLI mit `pcntl` und startet einen lokalen IMAP-Testserver auf einem zufälligen Loopback-Port. Es werden keine echten Postfächer oder Zugangsdaten benötigt.

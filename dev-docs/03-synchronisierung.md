@@ -1,0 +1,6 @@
+# Regelmäßige Synchronisierung
+
+1. Der authentifizierte POST `/mail-inbox/sync` nutzt den Scope `mail-inbox-sync` und schreibt in die Datenbank des angemeldeten Mandanten. Der Zeitplan wird beim Deployment eingerichtet, nicht während der Paketinstallation.
+2. Der Adapter ermittelt die UID-Liste einmal pro Lauf und lädt Header in Blöcken zu höchstens 100 Nachrichten. Damit können neu eingehende Nachrichten keine Einträge zwischen den Blöcken verschieben. Der nächste Lauf erfasst neue UIDs. Es gibt noch keinen persistenten Abrufcursor; jeder Lauf liest die aktuellen Header erneut.
+3. Das Schema verknüpft `message_id` mit einer aus Host und Benutzer abgeleiteten `mailbox_key`. Ein eindeutiger Index schützt gegen Duplikate auch bei parallelen Schreibzugriffen. Der bestehende Primärschlüssel bleibt beim Update unverändert. Zeilen aus dem alten Schema bleiben erhalten, haben aber keine zuordenbare `mailbox_key` und werden nicht automatisch mit den neu synchronisierten Zeilen zusammengeführt.
+4. Ein separater Index auf `from_address` erlaubt die Absendersuche. Der Sync speichert weder Inhalte noch Anhänge und entfernt keine alten Zeilen. Bricht ein Lauf ab, bleiben bereits geschriebene Zeilen erhalten; der nächste Lauf kann sie gefahrlos erneut verarbeiten.

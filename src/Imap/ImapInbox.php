@@ -11,6 +11,7 @@ use DirectoryTree\ImapEngine\Connection\Responses\Data\ResponseCodeData;
 use DirectoryTree\ImapEngine\Connection\Tokens\Token;
 use DirectoryTree\ImapEngine\FileMessage;
 use DirectoryTree\ImapEngine\Mailbox;
+use Generator;
 use InvalidArgumentException;
 use RuntimeException;
 use Tualo\Office\MailInbox\Attachment;
@@ -32,16 +33,42 @@ final class ImapInbox implements InboxInterface
         }
 
         [$connection, $uidValidity] = $this->openInbox();
-        $uids = array_map(
-            static fn(Token $uid): int => (int) $uid->value,
-            $connection->search(['ALL'])->tokensAfter(2),
-        );
+        $uids = $this->listUids($connection);
         if ($page - 1 > intdiv(count($uids), $limit)) {
             return [];
         }
 
+        return $this->fetchSummaries($connection, $uidValidity, array_slice($uids, ($page - 1) * $limit, $limit));
+    }
+
+    /** @return Generator<int, MessageSummary> */
+    public function iterateMessages(): Generator
+    {
+        [$connection, $uidValidity] = $this->openInbox();
+        foreach (array_chunk($this->listUids($connection), 100) as $uids) {
+            foreach ($this->fetchSummaries($connection, $uidValidity, $uids) as $message) {
+                yield $message;
+            }
+        }
+    }
+
+    /** @return list<int> */
+    private function listUids(ConnectionInterface $connection): array
+    {
+        $uids = array_map(
+            static fn(Token $uid): int => (int) $uid->value,
+            $connection->search(['ALL'])->tokensAfter(2),
+        );
         rsort($uids, SORT_NUMERIC);
-        $uids = array_slice($uids, ($page - 1) * $limit, $limit);
+        return $uids;
+    }
+
+    /**
+     * @param list<int> $uids
+     * @return list<MessageSummary>
+     */
+    private function fetchSummaries(ConnectionInterface $connection, string $uidValidity, array $uids): array
+    {
         if ($uids === []) {
             return [];
         }

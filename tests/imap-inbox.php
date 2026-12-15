@@ -65,16 +65,23 @@ if ($pid === 0) {
         . " FLAGS (\\Seen) INTERNALDATE \" 5-Dec-2026 11:00:00 +0000\")\r\n";
     $newer = '* 2 FETCH (UID 9 BODY[HEADER] ' . $literal($header)
         . " FLAGS () INTERNALDATE \"15-Dec-2026 12:00:00 +0000\")\r\n";
+    $searches = 0;
+    $bulkResponse = static fn(int $uid): string => str_replace('UID 9 ', "UID $uid ", $newer);
 
     while (($line = fgets($peer)) !== false) {
         [$tag, $command] = explode(' ', rtrim($line, "\r\n"), 2);
         $data = match (true) {
             str_starts_with($command, 'LOGIN '), $command === 'NOOP' => '',
             $command === 'EXAMINE "INBOX"' => "* 2 EXISTS\r\n* OK [UIDVALIDITY 42] UIDs valid\r\n",
-            $command === 'UID SEARCH ALL' => "* SEARCH 8 9\r\n",
+            $command === 'UID SEARCH ALL' => ++$searches === 5
+                ? '* SEARCH ' . implode(' ', range(1, 101)) . "\r\n"
+                : "* SEARCH 8 9\r\n",
             $command === 'UID FETCH 9 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' => $newer,
             $command === 'UID FETCH 8 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' => $older,
             $command === 'UID FETCH 9:8 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' => $older . $newer,
+            $command === 'UID FETCH 101:2 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' =>
+                implode('', array_map($bulkResponse, range(2, 101))),
+            $command === 'UID FETCH 1 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' => $bulkResponse(1),
             $command === 'UID FETCH 9 (BODY.PEEK[])' => '* 2 FETCH (UID 9 BODY[] ' . $literal($raw) . ")\r\n",
             $command === 'UID FETCH 10 (BODY.PEEK[])' => '',
             $command === 'LOGOUT' => "* BYE done\r\n",
@@ -112,6 +119,9 @@ try {
     expect(count($page) === 1 && $page[0]->id === '42:8' && $page[0]->isRead, 'Expected the read message on page two.');
     expect(array_column($inbox->listMessages(), 'id') === ['42:9', '42:8'], 'Server response order must not affect list order.');
     expect($inbox->listMessages(1, 3) === [], 'Expected an empty last page.');
+    $ids = array_column(iterator_to_array($inbox->iterateMessages()), 'id');
+    expect(count($ids) === 101 && $ids[0] === '42:101' && $ids[100] === '42:1',
+        'Expected a complete scan across two fetch batches.');
 
     $content = $inbox->readMessage('42:9');
     expect(trim($content->text ?? '') === 'Example text' && trim($content->html ?? '') === '<b>Example HTML</b>',

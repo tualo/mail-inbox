@@ -1,0 +1,23 @@
+{
+  "name": "tualo/mail-inbox",
+  "description": "Provider-neutral mail inbox with an optional IMAP adapter",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1"
+  },
+  "require-dev": {
+    "directorytree/imapengine": "^1.28"
+  },
+  "suggest": {
+    "directorytree/imapengine": "Install ^1.28 to use the optional IMAP adapter"
+  },
+  "autoload": {
+    "psr-4": {
+      "Tualo\\Office\\MailInbox\\": "src/"
+    }
+  },
+  "scripts": {
+    "test": "@php tests/imap-inbox.php"
+  }
+}

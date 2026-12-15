@@ -63,6 +63,6 @@ class Inbox extends \Tualo\Office\Basic\RouteWrapper
                 ]);
                 App::result('msg', 'Inbox sync failed. Check the application log.');
             }
-        }, ['post'], true, [], self::scope());
+        }, ['post', 'get'], true, [], self::scope());
     }
 }

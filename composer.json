@@ -4,7 +4,9 @@
   "type": "library",
   "license": "MIT",
   "require": {
-    "php": ">=8.1"
+    "php": ">=8.1",
+    "tualo/mail": ">=1.0",
+    "directorytree/imapengine": "^1.28"
   },
   "require-dev": {
     "directorytree/imapengine": "^1.28"
@@ -20,5 +22,5 @@
   "scripts": {
     "test": "@php tests/imap-inbox.php"
   },
-  "version": "1.0.1"
+  "version": "1.0.2"
 }

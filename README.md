@@ -69,6 +69,8 @@ Eine einzelne Nachricht lässt sich mit `GET /mail-inbox/message/1795176602:4` i
 
 `headers` enthält `subject`, `from`, `to`, `cc`, `replyTo`, `date` und `internetMessageId`. `date` stammt aus dem Absender-Header und ist nicht die Empfangszeit. Die `internetMessageId` stammt aus dem `Message-ID`-Header und ist nicht die ID für den IMAP-Abruf.
 
+Der Nachrichten-Viewer übernimmt den Inhalt des ersten `message/delivery-status`-Anhangs als `message.status` und zeigt ihn als Klartext an. Ohne Zustellbericht bleibt das Statusfeld verborgen.
+
 ## Entwicklung
 
 `composer install` und danach `composer test` im Paketverzeichnis ausführen. Der Test benötigt PHP-CLI mit `pcntl` und startet einen lokalen IMAP-Testserver auf einem zufälligen Loopback-Port. Es werden keine echten Postfächer oder Zugangsdaten benötigt.

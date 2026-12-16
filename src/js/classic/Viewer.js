@@ -32,22 +32,37 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
     items: [{
         fieldLabel: 'Absender',
         name: 'sender',
-        xtype: 'textfield',
-        allowBlank: false
+        xtype: 'displayfield',
+        bind: '{message.headers.from.email}',
     }, {
         fieldLabel: 'Empfänger',
         name: 'recipient',
-        xtype: 'textfield',
-        allowBlank: false
+        xtype: 'displayfield',
+        bind: '{message.headers.to.email}',
     }, {
         fieldLabel: 'Betreff',
         name: 'subject',
-        xtype: 'textfield',
-        allowBlank: false
+        xtype: 'displayfield',
+        bind: '{message.headers.subject}',
+    }, {
+        fieldLabel: 'Datum',
+        name: 'date',
+        xtype: 'displayfield',
+        bind: '{message.headers.date}',
     }, {
         fieldLabel: 'Nachricht',
         name: 'message',
-        xtype: 'textarea',
-        allowBlank: false
+        xtype: 'displayfield',
+        bind: '{message.content.text}',
+    }, {
+        fieldLabel: 'Status',
+        name: 'status',
+        xtype: 'displayfield',
+        htmlEncode: true,
+        fieldStyle: 'white-space: pre-wrap;',
+        bind: {
+            value: '{message.status}',
+            hidden: '{messageStatusHidden}'
+        }
     }],
 });

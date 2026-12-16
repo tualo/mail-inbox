@@ -4,5 +4,11 @@ Ext.define('Tualo.MailInbox.classic.models.Viewer', {
     data: {
         messageId: null,
         message: null
+    },
+    formulas: {
+        messageStatusHidden: function (get) {
+            var message = get('message');
+            return message ? Ext.isEmpty(message.status) : true;
+        }
     }
 });

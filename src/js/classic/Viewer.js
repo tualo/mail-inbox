@@ -51,11 +51,6 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
         xtype: 'displayfield',
         bind: '{message.headers.date}',
     }, {
-        fieldLabel: 'Nachricht',
-        name: 'message',
-        xtype: 'displayfield',
-        bind: '{message.content.text}',
-    }, {
         fieldLabel: 'Status',
         name: 'status',
         xtype: 'displayfield',
@@ -65,5 +60,10 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
             value: '{message.status}',
             hidden: '{messageStatusHidden}'
         }
+    }, {
+        fieldLabel: 'Nachricht',
+        name: 'message',
+        xtype: 'displayfield',
+        bind: '{message.content.text}',
     }],
 });

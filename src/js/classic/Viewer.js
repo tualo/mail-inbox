@@ -38,6 +38,7 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
             tooltip: 'Nachricht als bearbeitet markieren',
             handler: function (event, toolEl, panel) {
                 // panel.up('window')?.close();
+                panel.getController().markAsDone();
             }
         }],
     items: [{

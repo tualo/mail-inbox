@@ -24,15 +24,24 @@ Ext.define('Tualo.MailInbox.classic.controller.Viewer', {
         }
         viewModel.set('message', message);
     },
+    markAsDone: async function () {
+        let view = this.getView(),
+            viewModel = view.getViewModel(),
+            messageID = viewModel.get('messageId');
+        if (messageID) {
+            await fetch('./mail-inbox/mark-as-done/' + encodeURIComponent(messageID), { method: 'POST' });
+        }
+    },
     readMessage: async function (messageId) {
         let view = this.getView(),
             viewModel = view.getViewModel(),
             messageID = viewModel.get('messageId'),
+            messageId = messageId || messageID,
             message = null
             ;
-        if (messageID) {
+        if (messageId) {
             // Load the message data using the messageID
-            message = await fetch('./mail-inbox/message/' + encodeURIComponent(messageID));
+            message = await fetch('./mail-inbox/message/' + encodeURIComponent(messageId));
             message = await message.json();
             this.processMessage(message);
         }

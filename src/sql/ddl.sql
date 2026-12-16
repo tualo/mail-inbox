@@ -7,7 +7,7 @@ create table if not exists mail_inbox (
     from_address varchar(255),
     from_name text,
     received_at datetime
-) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+) ;
 
 alter table mail_inbox
     convert to character set utf8mb4 collate utf8mb4_unicode_ci,

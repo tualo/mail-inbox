@@ -30,6 +30,9 @@ if ($pid === 0) {
 
     $header = implode("\r\n", [
         'From: Alice <alice@example.test>',
+        'To: Bob <bob@example.test>, carol@example.test',
+        'Reply-To: team@example.test',
+        'Message-ID: <fixture@example.test>',
         'Subject: =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=',
         'Date: Tue, 15 Dec 2026 10:00:00 +0000',
         'MIME-Version: 1.0',
@@ -61,6 +64,8 @@ if ($pid === 0) {
         '',
     ]);
     $literal = static fn(string $value): string => '{' . strlen($value) . "}\r\n" . $value;
+    $htmlOnly = "Content-Type: text/html; charset=UTF-8\r\n\r\n"
+        . '<p>Grüße &amp; Hallo<br>Zeile zwei</p><script>doNotInclude()</script><ul><li>Eintrag</li></ul>';
     $older = '* 1 FETCH (UID 8 BODY[HEADER] ' . $literal($header)
         . " FLAGS (\\Seen) INTERNALDATE \" 5-Dec-2026 11:00:00 +0000\")\r\n";
     $newer = '* 2 FETCH (UID 9 BODY[HEADER] ' . $literal($header)
@@ -82,6 +87,9 @@ if ($pid === 0) {
             $command === 'UID FETCH 101:2 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' =>
                 implode('', array_map($bulkResponse, range(2, 101))),
             $command === 'UID FETCH 1 (BODY.PEEK[HEADER] FLAGS INTERNALDATE)' => $bulkResponse(1),
+            $command === 'UID FETCH 9 (BODY.PEEK[HEADER])' => '* 2 FETCH (UID 9 BODY[HEADER] ' . $literal($header) . ")\r\n",
+            $command === 'UID FETCH 10 (BODY.PEEK[HEADER])' => '',
+            $command === 'UID FETCH 8 (BODY.PEEK[])' => '* 1 FETCH (UID 8 BODY[] ' . $literal($htmlOnly) . ")\r\n",
             $command === 'UID FETCH 9 (BODY.PEEK[])' => '* 2 FETCH (UID 9 BODY[] ' . $literal($raw) . ")\r\n",
             $command === 'UID FETCH 10 (BODY.PEEK[])' => '',
             $command === 'LOGOUT' => "* BYE done\r\n",
@@ -130,12 +138,29 @@ try {
     expect($content->attachments[0]->filename === 'example.bin' && $content->attachments[0]->content === "\0\xff\n"
         && $content->attachments[1]->content === '', 'Expected decoded binary bytes and an empty file.');
 
+    $headers = $inbox->readHeaders('42:9');
+    expect($headers->subject === 'Grüße' && $headers->from === ['email' => 'alice@example.test', 'name' => 'Alice']
+        && array_column($headers->to, 'email') === ['bob@example.test', 'carol@example.test']
+        && array_column($headers->replyTo, 'email') === ['team@example.test']
+        && $headers->cc === [] && trim($headers->internetMessageId ?? '', '<>') === 'fixture@example.test'
+        && $headers->date === '2026-12-15T10:00:00+00:00', 'Expected selected decoded headers.');
+    $details = $inbox->readMessageWithHeaders('42:9');
+    expect($details['headers'] == $headers && $details['content'] == $content, 'Expected matching headers and content.');
+    expect(trim($inbox->readText('42:9')) === 'Example text', 'Expected native plain text to take priority over HTML.');
+    expect($inbox->readText('42:8') === "Grüße & Hallo\nZeile zwei\n\n- Eintrag",
+        'Expected HTML-only messages to produce readable plain text without script content.');
+
     foreach (['41:9', '42:10'] as $missing) {
         try {
             $inbox->readMessage($missing);
             throw new RuntimeException('Expected stale or missing IDs to fail.');
         } catch (MessageNotFoundException) {
         }
+    }
+    try {
+        $inbox->readHeaders('42:10');
+        throw new RuntimeException('Expected headers for a missing ID to fail.');
+    } catch (MessageNotFoundException) {
     }
 } finally {
     $mailbox->disconnect();

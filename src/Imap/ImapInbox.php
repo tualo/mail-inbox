@@ -5,18 +5,23 @@ declare(strict_types=1);
 namespace Tualo\Office\MailInbox\Imap;
 
 use DateTimeImmutable;
+use DirectoryTree\ImapEngine\Address;
 use DirectoryTree\ImapEngine\Connection\ConnectionInterface;
 use DirectoryTree\ImapEngine\Connection\Responses\Data\ListData;
 use DirectoryTree\ImapEngine\Connection\Responses\Data\ResponseCodeData;
 use DirectoryTree\ImapEngine\Connection\Tokens\Token;
 use DirectoryTree\ImapEngine\FileMessage;
 use DirectoryTree\ImapEngine\Mailbox;
+use DOMDocument;
+use DOMNode;
+use DOMText;
 use Generator;
 use InvalidArgumentException;
 use RuntimeException;
 use Tualo\Office\MailInbox\Attachment;
 use Tualo\Office\MailInbox\InboxInterface;
 use Tualo\Office\MailInbox\MessageContent;
+use Tualo\Office\MailInbox\MessageHeaders;
 use Tualo\Office\MailInbox\MessageNotFoundException;
 use Tualo\Office\MailInbox\MessageSummary;
 
@@ -116,6 +121,78 @@ final class ImapInbox implements InboxInterface
 
     public function readMessage(string $id): MessageContent
     {
+        return $this->messageContent($this->fetchMessage($id, ''));
+    }
+
+    public function readHeaders(string $id): MessageHeaders
+    {
+        return $this->messageHeaders($this->fetchMessage($id, 'HEADER'));
+    }
+
+    /** @return array{headers: MessageHeaders, content: MessageContent} */
+    public function readMessageWithHeaders(string $id): array
+    {
+        $message = $this->fetchMessage($id, '');
+
+        return [
+            'headers' => $this->messageHeaders($message),
+            'content' => $this->messageContent($message),
+        ];
+    }
+
+    public function readText(string $id): string
+    {
+        $message = $this->fetchMessage($id, '');
+        $text = $message->text();
+        if ($text !== null && trim($text) !== '') {
+            return $text;
+        }
+
+        $html = $message->html();
+        if ($html === null || trim($html) === '') {
+            return '';
+        }
+
+        $document = new DOMDocument();
+        if (!$document->loadHTML('<!doctype html><meta charset="UTF-8">' . $html,
+            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+            throw new RuntimeException('Could not convert the HTML message to plain text.');
+        }
+
+        $plainText = self::htmlText($document);
+        $plainText = preg_replace('/ *\n */', "\n", $plainText);
+        return trim(preg_replace('/\n{3,}/', "\n\n", $plainText));
+    }
+
+    private static function htmlText(DOMNode $node): string
+    {
+        if ($node instanceof DOMText) {
+            return preg_replace('/[ \t\r\n\f]+/', ' ', $node->data);
+        }
+
+        if (in_array($node->nodeName, ['head', 'script', 'style', 'template', 'noscript'], true)) {
+            return '';
+        }
+
+        if ($node->nodeName === 'br') {
+            return "\n";
+        }
+
+        $text = '';
+        foreach ($node->childNodes as $child) {
+            $text .= self::htmlText($child);
+        }
+
+        return match ($node->nodeName) {
+            'li' => "\n- " . trim($text) . "\n",
+            'p', 'div', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr' => "\n" . trim($text) . "\n",
+            'td', 'th' => $text . ' ',
+            default => $text,
+        };
+    }
+
+    private function fetchMessage(string $id, string $section): FileMessage
+    {
         if (preg_match('/\A([1-9][0-9]{0,9}):([1-9][0-9]{0,9})\z/', $id, $parts) !== 1
             || $parts[1] > 4294967295 || $parts[2] > 4294967295) {
             throw new InvalidArgumentException('Invalid IMAP message ID.');
@@ -126,29 +203,49 @@ final class ImapInbox implements InboxInterface
             throw new MessageNotFoundException('The IMAP inbox has changed its UID validity.');
         }
 
-        foreach ($connection->fetch('BODY.PEEK[]', (int) $parts[2]) as $response) {
+        foreach ($connection->fetch("BODY.PEEK[$section]", (int) $parts[2]) as $response) {
             $row = $response->tokenAt(3);
             if (!$row instanceof ListData || !($uid = $row->lookup('UID')) instanceof Token
-                || (string) $uid->value !== $parts[2] || !($body = $row->lookup('[]')) instanceof Token) {
+                || (string) $uid->value !== $parts[2] || !($body = $row->lookup("[$section]")) instanceof Token) {
                 continue;
             }
 
-            $message = new FileMessage($body->value);
-            $attachments = [];
-            foreach ($message->attachments() as $attachment) {
-                $attachments[] = new Attachment(
-                    $attachment->filename(),
-                    $attachment->contentType(),
-                    $attachment->contents(),
-                    $attachment->contentId(),
-                    strcasecmp($attachment->contentDisposition() ?? '', 'inline') === 0,
-                );
-            }
-
-            return new MessageContent($message->text(), $message->html(), $attachments);
+            return new FileMessage($body->value);
         }
 
         throw new MessageNotFoundException('The message is no longer in the IMAP inbox.');
+    }
+
+    private function messageHeaders(FileMessage $message): MessageHeaders
+    {
+        $address = static fn(Address $value): array => ['email' => $value->email(), 'name' => $value->name()];
+        $from = $message->from();
+
+        return new MessageHeaders(
+            $message->subject(),
+            $from === null ? null : $address($from),
+            array_values(array_map($address, $message->to())),
+            array_values(array_map($address, $message->cc())),
+            array_values(array_map($address, $message->addresses('Reply-To'))),
+            $message->date()?->format(DATE_ATOM),
+            $message->messageId(),
+        );
+    }
+
+    private function messageContent(FileMessage $message): MessageContent
+    {
+        $attachments = [];
+        foreach ($message->attachments() as $attachment) {
+            $attachments[] = new Attachment(
+                $attachment->filename(),
+                $attachment->contentType(),
+                $attachment->contents(),
+                $attachment->contentId(),
+                strcasecmp($attachment->contentDisposition() ?? '', 'inline') === 0,
+            );
+        }
+
+        return new MessageContent($message->text(), $message->html(), $attachments);
     }
 
     /** @return array{ConnectionInterface, string} */

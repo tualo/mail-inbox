@@ -61,6 +61,14 @@ Der Sync speichert nur Metadaten in `mail_inbox`, keine Nachrichtentexte oder An
 
 Eine einzelne Nachricht lässt sich mit `GET /mail-inbox/message/1795176602:4` in einer angemeldeten Sitzung abrufen. Dafür die IMAP-`message_id` verwenden, nicht die Datenbank-UUID aus `id`. Der Doppelpunkt kann auch als `%3A` übertragen werden. Ist die Nachricht nicht mehr im Posteingang, antwortet der Endpunkt mit HTTP 404.
 
+| Parameter | Antwort |
+| --- | --- |
+| keiner oder `?format=json` | JSON mit `headers` und `content` (Klartext, HTML, Anhänge), aus einem einzigen Nachrichtenabruf |
+| `?format=headers` | JSON mit `headers`; nur der IMAP-Header wird geladen |
+| `?format=text` | `text/plain; charset=UTF-8` ohne JSON und Anhänge; vorhandener Klartext hat Vorrang, sonst wird HTML in Text umgewandelt |
+
+`headers` enthält `subject`, `from`, `to`, `cc`, `replyTo`, `date` und `internetMessageId`. `date` stammt aus dem Absender-Header und ist nicht die Empfangszeit. Die `internetMessageId` stammt aus dem `Message-ID`-Header und ist nicht die ID für den IMAP-Abruf.
+
 ## Entwicklung
 
 `composer install` und danach `composer test` im Paketverzeichnis ausführen. Der Test benötigt PHP-CLI mit `pcntl` und startet einen lokalen IMAP-Testserver auf einem zufälligen Loopback-Port. Es werden keine echten Postfächer oder Zugangsdaten benötigt.

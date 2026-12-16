@@ -21,6 +21,14 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
         BasicRoute::add('/mail-inbox/message/(?P<messageId>[1-9][0-9]{0,9}(?::|%3[Aa])[1-9][0-9]{0,9})', function ($matches) {
             App::contenttype('application/json');
             App::result('success', false);
+            $format = $_GET['format'] ?? 'json';
+            if (!in_array($format, ['json', 'headers', 'text'], true)) {
+                http_response_code(400);
+                App::result('msg', 'Use format=json, format=headers or format=text.');
+                BasicRoute::finish();
+                return;
+            }
+
             try {
                 $db = App::get('session')->getDB();
                 if ($db === null) {
@@ -48,13 +56,25 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
                 ]);
                 try {
                     $inbox = new ImapInbox($mailbox);
-
-                    $content = $inbox->readMessage(rawurldecode($matches['messageId']));
+                    $id = rawurldecode($matches['messageId']);
+                    $result = match ($format) {
+                        'headers' => ['headers' => $inbox->readHeaders($id)],
+                        'text' => $inbox->readText($id),
+                        default => $inbox->readMessageWithHeaders($id),
+                    };
                 } finally {
                     $mailbox->disconnect();
                 }
-                App::result('content', $content);
-                App::result('success', true);
+
+                if (is_string($result)) {
+                    App::contenttype('text/plain; charset=UTF-8');
+                    App::body($result);
+                } else {
+                    foreach ($result as $key => $value) {
+                        App::result($key, $value);
+                    }
+                    App::result('success', true);
+                }
             } catch (MessageNotFoundException $e) {
                 http_response_code(404);
                 App::result('msg', $e->getMessage());

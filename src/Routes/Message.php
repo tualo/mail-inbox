@@ -5,6 +5,7 @@ namespace Tualo\Office\MailInbox\Routes;
 use Tualo\Office\Basic\Route as BasicRoute;
 use Tualo\Office\Basic\TualoApplication as App;
 use Tualo\Office\Basic\Scopes\BasicScope;
+use Tualo\Office\MailInbox\Scopes\InboxReadScope;
 use DirectoryTree\ImapEngine\Mailbox;
 use Tualo\Office\MailInbox\Imap\ImapInbox;
 use Tualo\Office\MailInbox\MessageNotFoundException;
@@ -14,7 +15,7 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
 {
     public static function scope(): string
     {
-        return BasicScope::identifier();
+        return InboxReadScope::identifier();
     }
     public static function register()
     {

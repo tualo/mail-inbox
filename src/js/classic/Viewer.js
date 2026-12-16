@@ -20,6 +20,13 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
         this.getViewController().readMessage(messageId);
     },
 
+    loadRecord: function (record) {
+        if (!record) return;
+        this.getViewModel().set('record', record);
+        this.getViewModel().set('messageId', record.get('message_id'));
+        this.getViewController().readMessage(record.get('message_id'));
+    },
+
     layout: 'form',
     anchor: '100%',
     items: [{

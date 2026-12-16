@@ -7,7 +7,7 @@ use Tualo\Office\Basic\TualoApplication as App;
 use Tualo\Office\Basic\Scopes\BasicScope;
 use DirectoryTree\ImapEngine\Mailbox;
 use Tualo\Office\MailInbox\Imap\ImapInbox;
-use Tualo\Office\MailInbox\InboxSync;
+use Tualo\Office\MailInbox\MessageNotFoundException;
 use RuntimeException;
 
 class Message extends \Tualo\Office\Basic\RouteWrapper
@@ -18,7 +18,7 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
     }
     public static function register()
     {
-        BasicRoute::add('/mail-inbox/message/(?P<messageId>[\/.\w\d\-\_\:]+)' . '', function ($matches) {
+        BasicRoute::add('/mail-inbox/message/(?P<messageId>[1-9][0-9]{0,9}(?::|%3[Aa])[1-9][0-9]{0,9})', function ($matches) {
             App::contenttype('application/json');
             App::result('success', false);
             try {
@@ -47,27 +47,26 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
                     'password' => $password,
                 ]);
                 try {
-                    $mailboxKey = hash('sha256', strtolower($host) . "\0" . $username);
-
                     $inbox = new ImapInbox($mailbox);
 
-                    $content = $inbox->readMessage($matches['messageId']);
-                    App::result('content', $content);
-                    App::result('success', true);
+                    $content = $inbox->readMessage(rawurldecode($matches['messageId']));
                 } finally {
                     $mailbox->disconnect();
                 }
-
-
+                App::result('content', $content);
                 App::result('success', true);
+            } catch (MessageNotFoundException $e) {
+                http_response_code(404);
+                App::result('msg', $e->getMessage());
             } catch (\Exception $e) {
                 http_response_code(500);
-                App::logger('mail-inbox')->error('Inbox sync failed.', [
+                App::logger('mail-inbox')->error('Reading inbox message failed.', [
                     'type' => $e::class,
                     'code' => $e->getCode(),
                 ]);
-                App::result('msg', 'Inbox sync failed. Check the application log.');
+                App::result('msg', 'Reading inbox message failed. Check the application log.');
             }
+            BasicRoute::finish();
         }, ['get'], true, [], self::scope());
     }
 }

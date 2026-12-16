@@ -59,6 +59,8 @@ Der Adapter verwendet ausschließlich `INBOX`. Aufgelistet werden Header und Fla
 
 Der Sync speichert nur Metadaten in `mail_inbox`, keine Nachrichtentexte oder Anhänge. Wiederholte Läufe aktualisieren vorhandene Zeilen desselben Postfachs anhand der Nachrichten-ID. Bereits gespeicherte Zeilen werden nicht gelöscht, wenn eine Nachricht nicht mehr im Posteingang liegt. `received_at` wird in UTC gespeichert. Die Spalte `from_address` ist für Abfragen wie `WHERE from_address = ...` indexiert.
 
+Eine einzelne Nachricht lässt sich mit `GET /mail-inbox/message/1795176602:4` in einer angemeldeten Sitzung abrufen. Dafür die IMAP-`message_id` verwenden, nicht die Datenbank-UUID aus `id`. Der Doppelpunkt kann auch als `%3A` übertragen werden. Ist die Nachricht nicht mehr im Posteingang, antwortet der Endpunkt mit HTTP 404.
+
 ## Entwicklung
 
 `composer install` und danach `composer test` im Paketverzeichnis ausführen. Der Test benötigt PHP-CLI mit `pcntl` und startet einen lokalen IMAP-Testserver auf einem zufälligen Loopback-Port. Es werden keine echten Postfächer oder Zugangsdaten benötigt.

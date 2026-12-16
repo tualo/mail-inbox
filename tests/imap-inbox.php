@@ -71,10 +71,14 @@ if ($pid === 0) {
     $newer = '* 2 FETCH (UID 9 BODY[HEADER] ' . $literal($header)
         . " FLAGS () INTERNALDATE \"15-Dec-2026 12:00:00 +0000\")\r\n";
     $searches = 0;
+    $headerReads = 0;
+    $fullReads = 0;
     $bulkResponse = static fn(int $uid): string => str_replace('UID 9 ', "UID $uid ", $newer);
 
     while (($line = fgets($peer)) !== false) {
         [$tag, $command] = explode(' ', rtrim($line, "\r\n"), 2);
+        $headerReads += (int) ($command === 'UID FETCH 9 (BODY.PEEK[HEADER])');
+        $fullReads += (int) ($command === 'UID FETCH 9 (BODY.PEEK[])');
         $data = match (true) {
             str_starts_with($command, 'LOGIN '), $command === 'NOOP' => '',
             $command === 'EXAMINE "INBOX"' => "* 2 EXISTS\r\n* OK [UIDVALIDITY 42] UIDs valid\r\n",
@@ -98,6 +102,7 @@ if ($pid === 0) {
         fwrite($peer, "$data$tag OK [READ-ONLY] completed\r\n");
         if ($command === 'LOGOUT') {
             fclose($peer);
+            expect($headerReads === 1 && $fullReads === 3, 'Expected one fetch per message read.');
             exit(0);
         }
     }

@@ -36,11 +36,8 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
             glyphPrefix: 'fa fa-',
             glyph: 'square-check',
             tooltip: 'Nachricht als bearbeitet markieren',
-            handler: function (event, toolEl, panel) {
-                // panel.up('window')?.close();
-                panel.getController().markAsDone();
-            }
-        }],
+            handler: 'markAsDone'
+        },],
     items: [{
         fieldLabel: 'Absender',
         name: 'sender',

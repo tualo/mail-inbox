@@ -26,5 +26,5 @@
   "scripts": {
     "test": "@php tests/imap-inbox.php"
   },
-  "version": "1.0.30"
+  "version": "1.0.31"
 }

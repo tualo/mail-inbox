@@ -17,3 +17,10 @@ alter table mail_inbox
     add column if not exists mailbox_key char(64) character set ascii collate ascii_bin null,
     add unique index if not exists mail_inbox_mailbox_message (mailbox_key, message_id),
     add index if not exists mail_inbox_from_address (from_address);
+
+
+-- Add marked_as_done column to mail_inbox table if it doesn't exist
+-- marked as done entries are keept in the table for reference
+-- this allows tracking which emails have been processed without deleting them
+alter table mail_inbox
+    add column if not exists marked_as_done tinyint(1) default 0;

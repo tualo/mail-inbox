@@ -18,7 +18,7 @@ class Message extends \Tualo\Office\Basic\RouteWrapper
     }
     public static function register()
     {
-        BasicRoute::add('/mail-inbox/message/(?P<messageId>[\/.\w\d\-\_:]+)' . '', function ($matches) {
+        BasicRoute::add('/mail-inbox/message/(?P<messageId>[\/.\w\d\-\_\:]+)' . '', function ($matches) {
             App::contenttype('application/json');
             App::result('success', false);
             try {

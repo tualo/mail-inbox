@@ -49,7 +49,9 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
         fieldLabel: 'Datum',
         name: 'date',
         xtype: 'displayfield',
-        bind: '{message.headers.date}',
+        bind: {
+            value: '{dateTime}'
+        },
     }, {
         fieldLabel: 'Status',
         name: 'status',

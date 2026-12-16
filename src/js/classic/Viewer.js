@@ -30,12 +30,16 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
     layout: 'form',
     anchor: '100%',
     scrollable: 'y',
-    tools: [{
-        type: 'close',
-        handler: function (event, toolEl, panel) {
-            panel.up('window')?.close();
-        }
-    }],
+    tbar: [
+        '>', {
+            xtype: 'glyphtool',
+            glyphPrefix: 'fa fa-',
+            glyph: 'envelope',
+            tooltip: 'Nachricht als bearbeitet markieren',
+            handler: function (event, toolEl, panel) {
+                panel.up('window')?.close();
+            }
+        }],
     items: [{
         fieldLabel: 'Absender',
         name: 'sender',

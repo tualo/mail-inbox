@@ -29,6 +29,7 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
 
     layout: 'form',
     anchor: '100%',
+    scrollable: 'y',
     items: [{
         fieldLabel: 'Absender',
         name: 'sender',

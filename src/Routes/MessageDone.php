@@ -34,8 +34,11 @@ class MessageDone extends \Tualo\Office\Basic\RouteWrapper
                 App::result('success', true);
             } catch (\Exception $e) {
                 http_response_code(500);
-
-                App::result('msg', 'Reading inbox message failed. Check the application log.');
+                App::logger('mail-inbox')->error('Marking inbox message as done failed.', [
+                    'type' => $e::class,
+                    'code' => $e->getCode(),
+                ]);
+                App::result('msg', 'Failed.');
             }
             BasicRoute::finish();
         }, ['get'], true, [], self::scope());

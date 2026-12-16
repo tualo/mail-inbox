@@ -63,6 +63,8 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
     }, {
         fieldLabel: 'Nachricht',
         name: 'message',
+        // pre style for preserving line breaks
+        fieldStyle: 'white-space: pre-wrap;',
         xtype: 'displayfield',
         bind: '{message.content.text}',
     }],

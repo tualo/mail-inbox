@@ -31,10 +31,10 @@ Ext.define('Tualo.MailInbox.classic.Viewer', {
     anchor: '100%',
     scrollable: 'y',
     tbar: [
-        '>', {
+        '->', {
             xtype: 'glyphtool',
             glyphPrefix: 'fa fa-',
-            glyph: 'envelope',
+            glyph: 'square-check',
             tooltip: 'Nachricht als bearbeitet markieren',
             handler: function (event, toolEl, panel) {
                 // panel.up('window')?.close();

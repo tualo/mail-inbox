@@ -29,7 +29,7 @@ Ext.define('Tualo.MailInbox.classic.controller.Viewer', {
             viewModel = view.getViewModel(),
             messageID = viewModel.get('messageId');
         if (messageID) {
-            let resJson = await fetch('./mail-inbox/mark-as-done/' + encodeURIComponent(messageID), { method: 'POST' });
+            let resJson = await fetch('./mail-inbox/mark-as-done/' + encodeURIComponent(messageID), { method: 'GET' });
             if (resJson.ok) {
                 resJson = await resJson.json();
                 if (!resJson.success) {

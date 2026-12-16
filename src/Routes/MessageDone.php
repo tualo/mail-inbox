@@ -29,13 +29,14 @@ class MessageDone extends \Tualo\Office\Basic\RouteWrapper
                     throw new RuntimeException('No client database available.');
                 }
                 $id = rawurldecode($matches['messageId']);
-                $db->direct('update mail_inbox set done = 1 where message_id = {id}', ['id' => $id]);
+                $db->direct('update mail_inbox set marked_as_done = 1 where message_id = {id}', ['id' => $id]);
 
                 App::result('success', true);
             } catch (\Exception $e) {
                 http_response_code(500);
                 App::logger('mail-inbox')->error('Marking inbox message as done failed.', [
                     'type' => $e::class,
+                    'sql' => $db->last_sql,
                     'code' => $e->getCode(),
                 ]);
                 App::result('msg', 'Failed.');
